@@ -22,6 +22,8 @@ Underlay: eBGP on /31 point-to-point links (DC1 `10.0.1.x` spine1 / `10.0.2.x` s
 Overlay: eBGP EVPN between loopbacks (multihop, BFD). Spines are EVPN route servers with `next-hop-unchanged`.
 Management: out-of-band, VRF `MGMT`, eAPI over HTTPS.
 
+Two Cumulus Linux leaves are being added to DC1, with their planned addressing in [NAUTOBOT-CUMULUS.md](NAUTOBOT-CUMULUS.md).
+
 ## Segments
 
 | VLAN | Name | L2 VNI | Gateway (anycast) | Where |

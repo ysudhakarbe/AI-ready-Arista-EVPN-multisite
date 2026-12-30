@@ -18,6 +18,7 @@ The design is the **front-end, storage and DCI fabric of an AI data center**, an
 | **Multi-site** | DC1 ↔ DC3: RFC 9014 multi-domain EVPN gateway (L2 stretch + Type-5) · DC1 ↔ DC2: VRF-lite DR site |
 | **Automation** | Salt 3007 · NAPALM proxy minions over eAPI · `netconfig.managed` replace · offline render + semantic diff |
 | **Outcome** | All 12 switches managed as code, **zero drift**, two hand-built DCs onboarded **without an outage** |
+| **In progress** | Phase 6: Nautobot as source of truth for two Cumulus Linux leaves in DC1 ([details](docs/NAUTOBOT-CUMULUS.md)) |
 
 ---
 
@@ -133,6 +134,20 @@ flowchart LR
 - **Stretch VLAN 50 to DC3** = add `50` to `stretched_vlans` on both gateways and to `vlans:` on dc3-leaf1, then render, preview, apply.
 - **Add a leaf** = one device entry with its `uplinks:`; both spines get the downlink, underlay and EVPN neighbor automatically.
 
+## Phase 6: Nautobot and Cumulus Linux (in progress)
+
+Two Cumulus Linux leaves join DC1. Their data comes from **Nautobot** instead of a pillar file, and the same Salt master applies it through NVUE. The 12 Arista switches keep `pillar/fabric.sls`; their data was compared before and after the connection and did not change.
+
+```mermaid
+flowchart LR
+  NB["Nautobot<br/>ports, bonds, VLANs"] -->|"read only"| SM["Salt master"]
+  PF["pillar/fabric.sls"] --> SM
+  SM -->|"state interfaces · NVUE"| CU["2 Cumulus leaves"]
+  SM -->|"state fabric · NAPALM"| AR["12 Arista switches"]
+```
+
+Design, an example change from bonds to trunk ports, and lessons learned: [docs/NAUTOBOT-CUMULUS.md](docs/NAUTOBOT-CUMULUS.md)
+
 ## Design decisions
 
 | Decision | Why |
@@ -162,6 +177,7 @@ Design documents (PDF, readable in the browser; Word versions linked):
 - [DC1 ↔ DC3 Metro DCI with EVPN Gateways](docs/DC1_DC3_Metro_DCI_EVPN_Gateway.pdf) ([Word](docs/DC1_DC3_Metro_DCI_EVPN_Gateway.docx)): goals, design, configuration walkthrough, route types, test results
 - [VLAN 40 Stretch DC1 ↔ DC3](docs/VLAN40_Stretch_DC1_DC3_EVPN.pdf) ([Word](docs/VLAN40_Stretch_DC1_DC3_EVPN.docx)): end-to-end packet and route walk-through
 - [Phase 5 onboarding runbook](docs/PHASE5-ONBOARDING.md): bringing two hand-built DCs under Salt without an outage
+- [Phase 6: Nautobot and Cumulus Linux](docs/NAUTOBOT-CUMULUS.md): a second vendor and a source of truth with an API
 
 ## Repository layout
 
@@ -207,6 +223,7 @@ sudo salt -N switches state.apply fabric test=True     # 7. whole-lab drift chec
 - [x] DC1 (8 switches) templated, drift removed, zero-drift baseline
 - [x] DC3 metro twin with RFC 9014 EVPN gateways (EOS 4.36), VLAN 40 stretch, Type-5 between DCs, DC2 transit
 - [x] DC2 + DC3 onboarded into Salt: hub/gateway roles, 4.36 handling, leaf-first rollout, **12/12 zero drift**
+- [ ] Phase 6: Nautobot as source of truth, two Cumulus Linux leaves in DC1 (connected; first change through the master and EVPN are next)
 - [ ] Day-2: scheduled backups + drift report committed to git
 - [ ] internet-rtr (IOSv) via NAPALM `ios`
 - [ ] Streaming telemetry: gNMI → gnmic → Prometheus → Grafana, Salt deploys annotated
@@ -217,7 +234,7 @@ sudo salt -N switches state.apply fabric test=True     # 7. whole-lab drift chec
 
 ## Lab environment
 
-Dell R740 · Proxmox · EVE-NG · Arista vEOS-lab 4.31.2F / 4.36.3M · Cisco IOSv 15.9 · Salt 3007 (onedir) · NAPALM.
+Dell R740 · Proxmox · EVE-NG · Arista vEOS-lab 4.31.2F / 4.36.3M · Cisco IOSv 15.9 · Salt 3007 (onedir) · NAPALM · Nautobot 3.3 · Cumulus Linux 5.11 (VX).
 The management network is a private lab LAN. No credentials are stored in this repository.
 
 ## Author
